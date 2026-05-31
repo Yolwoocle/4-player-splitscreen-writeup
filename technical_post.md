@@ -12,7 +12,7 @@ Being a big fan of couch multiplayer games, I wondered whether someone had made 
 
 ### Step 0: Voronoi diagrams
 
-The first idea that came to my mind were Voronoi diagrams. The basic idea is to split the space into multiple cells, representing the region closest to every point.
+The first idea that came to my mind were Voronoi diagrams. The basic idea is to split the space into multiple cells, each cell representing the region closest to a point.
 
 My first implementation was using a Godot shader, with every pixel colored according to the closest point to that pixel.
 
@@ -24,14 +24,14 @@ The first issue that I noticed is that you could easily have situations where th
 
 Here, Blue takes all the real estate while Green is left fighting for crumbs. No good for a fair video game. So I knew that I had to somehow weight every zone and tweak those weights so that everyone had equal screen space.
 
-Here was my first naive attempt:
+Here was my first naive attempt at implementing a weight system. Instead of using classic distance, here's what I do: 
 
 ```glsl
 distance(points[i], pixel_position) + weights[i]
 ```
 <video controls src="weighted_voronoi_1.mp4" title="Title"></video>
 
-As you can see, just naively adding a weight to the distance also makes the boundaries curved. 
+As you can see, just naively adding a weight to the distance also makes the boundaries curved. Not really what I was looking for. 
 
 While interesting-looking, multiplying is also no good:
 
@@ -46,11 +46,11 @@ distance_squared(points[i], pixel_position) + weights[i];
 ```
 <video controls src="weighted_voronoi_3.mp4" title="Title"></video>
 
-But now that I had done all of this, I realized a major flaw with my approach: if I want to adjust those weights according to the size taken up by the cells, I need to compute this size. But I can't easily read from a shader, which makes this practically impossible! So I decided to go back to the drawing board.
+But now that I had done all of this, I realized a major flaw with my approach: if I want to adjust those weights according to the size taken up by the cells, I need to compute this size. But I can't easily read from a shader, which makes this impossible! So I decided to go back to the drawing board.
 
 ### Step 1: Slicin' polygons
 
-And by 'back to the drawing board', I should say the 'cutting board', because my next approach involved slicing polygons until they were carved into the right shape. Here's how it's done.
+And by 'back to the drawing board', I should say the 'cutting board', because my next approach involved slicing polygons. I decided that it would make my life easier to leverage Godot's Polygon2D node as well as its extensive built-in polygon operations. Here's what I figured out.
 
 Let's say that we want to create the shape for point 1 on this image:
 
@@ -70,7 +70,7 @@ So, we slice our space in two, and only keep the side with the points that are c
 
 Then, we repeat this for point 3, with the shape that we have left. 
 
-This way, we're left with the zone where every point inside is closest to 1, compared to 2 AND 3.
+This way, we're left with the zone where every point inside is closer to 1 than to 2 or 3.
 
 ![alt text](voronoi_cpu_explained_4.png)
 
@@ -78,7 +78,7 @@ And finally, do so for point 4:
 
 ![alt text](voronoi_cpu_explained_5.png)
 
-And with that, we have the shape for point 1! Every point in this shape is closest to 1 compared to all other points. 
+And with that, we have the shape for point 1! Every point in this shape is closer to 1 than to all other points. 
 
 ![alt text](voronoi_cpu_explained_6.png)
 
@@ -90,4 +90,12 @@ Now, if we want each zone to have a weight assigned to it, we can simply shift t
 
 ![alt text](voronoi_weighted_cpu_explained_1.png)
 
-And with that, we can tackle the
+My implementation made extensive use of Godot's `Geometry2D` polygon-related functions. I had to do a [workaround](https://github.com/godotengine/godot-proposals/issues/2567#issuecomment-4516066892) to split the polygons, but it was quite straight forward.
+
+And with the Voronoi algorithm done, we can now tackle the most expensive part of this implementation.
+
+### Step 2: Balancing things out
+
+As I mentioned previously, one flaw with this approach is that you could end up with cells with uneven sizes. 
+
+The 
