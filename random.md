@@ -1,0 +1,3 @@
+Hello, I'm a game developer writing a blog post about the design of splitscreen games, and I'd like to use this screenshot at the top of one of your older articles : https://gamerjournalist.com/minecraft-splitscreen/ . I'd like to ask you if you could kindly give me permission to use this image on my post. I do not earn anything from it, and you would be appropriately credited. 
+Thank you very much.
+Léo (yolwoocle.com)
